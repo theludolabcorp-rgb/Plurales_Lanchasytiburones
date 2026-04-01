@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Lanchas y Tiburones - Cartas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            background-color: #2fac67;
+            touch-action: manipulation; /* Mejora respuesta táctil */
+        }
+        
+        .hidden { display: none !important; }
+
+        /* --- PANTALLA DE CARGA --- */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: opacity 0.8s ease-out;
+            will-change: opacity;
+        }
+
+        #loading-bg {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, #2fac67, #268c54, #e30613, #b90510, #2fac67);
+            animation: spin-bg 15s linear infinite;
+            z-index: 0;
+            filter: blur(40px);
+            opacity: 0.9;
+            will-change: transform; /* Optimización GPU */
+        }
+
+        @keyframes spin-bg {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-bubble-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-bubble {
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0) 100%);
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.2), 0 0 15px rgba(255, 255, 255, 0.1);
+            animation: bubble-float 3s ease-in-out infinite;
+            position: relative;
+            backdrop-filter: blur(2px);
+            will-change: transform, opacity;
+        }
+
+        .main-bubble::after {
+            content: '';
+            position: absolute;
+            top: 15%;
+            left: 18%;
+            width: 25%;
+            height: 12%;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.7);
+            transform: rotate(-45deg);
+            filter: blur(2px);
+        }
+
+        @keyframes bubble-float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.02); }
+        }
+
+        .bubble-explode {
+            animation: explode-anim 0.3s ease-out forwards !important;
+        }
+
+        @keyframes explode-anim {
+            0% { transform: scale(1); opacity: 1; }
+            40% { transform: scale(1.4); opacity: 0.9; border-width: 2px; }
+            100% { transform: scale(2); opacity: 0; border-width: 0; }
+        }
+
+        .ripple-effect-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9;
+            will-change: width, height, opacity;
+        }
+
+        .ripple-active {
+            animation: ripple-spread-loading 1s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes ripple-spread-loading {
+            0% { width: 140px; height: 140px; opacity: 1; border-width: 4px; }
+            100% { width: 250vmax; height: 250vmax; opacity: 0; border-width: 0px; }
+        }
+
+        .loading-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-top: 30px;
+            z-index: 10;
+            animation: pulse-text 2s infinite;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        @keyframes pulse-text { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        /* --- Fondo Oceánico Optimizado --- */
+        .ocean-background { 
+            position: absolute; 
+            top: -5%; 
+            left: -5%; 
+            width: 110%; 
+            height: 110%; 
+            z-index: 0; 
+            overflow: hidden; 
+            animation: deep-ocean-sway 20s ease-in-out infinite alternate;
+            will-change: transform; 
+        }
+        
+        @keyframes deep-ocean-sway {
+            0% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.02) translate(-10px, 5px); }
+            100% { transform: scale(1.01) translate(5px, -5px); }
+        }
+
+        .sea { position: absolute; left: 0; width: 100%; height: 50%; position: relative; overflow: hidden; }
+        .green-sea { top: 0; background: #2fac67; }
+        .red-sea { bottom: 0; background: #e30613; }
+        .blending-zone { position: absolute; top: 50%; left: 0; width: 100%; height: 250px; transform: translateY(-50%); background: linear-gradient(to bottom, #2fac67, #e30613); filter: blur(60px) contrast(1.5); z-index: 1; will-change: transform; }
+        
+        .ocean-background::before, .ocean-background::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; mix-blend-mode: overlay; pointer-events: none; }
+        .ocean-background::before { background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.25) 50%, transparent 60%); background-size: 200% 100%; animation: tide-sweep 15s ease-in-out infinite; }
+        .ocean-background::after { background: linear-gradient(20deg, transparent 30%, rgba(255, 255, 255, 0.2) 50%, transparent 70%); background-size: 300% 100%; animation: tide-sweep-2 18s ease-in-out infinite; animation-delay: -5s; }
+        @keyframes tide-sweep { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        @keyframes tide-sweep-2 { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        
+        .god-rays {
+            position: absolute;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            background: repeating-linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 5%, rgba(255, 255, 255, 0.15) 10%, rgba(255, 255, 255, 0.05) 15%, rgba(255, 255, 255, 0) 20%);
+            opacity: 0.6;
+            mask-image: linear-gradient(to bottom, black 0%, transparent 80%);
+            animation: rays-sway 10s ease-in-out infinite alternate;
+            mix-blend-mode: screen;
+            will-change: transform, opacity;
+        }
+        @keyframes rays-sway {
+            0% { transform: translateX(0) rotate(0deg); opacity: 0.5; }
+            100% { transform: translateX(-20px) rotate(2deg); opacity: 0.7; }
+        }
+
+        /* --- EFECTOS DE FONDO --- */
+        .abyssal-glow {
+            position: absolute;
+            width: 40vw;
+            height: 40vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0) 70%);
+            filter: blur(30px); 
+            z-index: 0;
+            opacity: 0.5;
+            mix-blend-mode: screen;
+            animation: glow-float 25s infinite alternate ease-in-out;
+            will-change: transform, opacity;
+        }
+        @keyframes glow-float {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            50% { opacity: 0.6; }
+            100% { transform: translate(30px, -30px) scale(1.1); opacity: 0.3; }
+        }
+
+        .current-particle {
+            position: absolute;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.2), rgba(255,255,255,0));
+            height: 1px;
+            width: 150px;
+            opacity: 0.3;
+            transform: rotate(-15deg);
+            pointer-events: none;
+            z-index: 1;
+            will-change: transform;
+            animation: current-flow linear forwards;
+        }
+        @keyframes current-flow {
+            0% { transform: translate(-150px, 0) rotate(-15deg); opacity: 0; }
+            20% { opacity: 0.3; }
+            80% { opacity: 0.3; }
+            100% { transform: translate(calc(100vw + 150px), 100px) rotate(-15deg); opacity: 0; }
+        }
+
+        .shadow-leviathan {
+            position: absolute;
+            top: 60%;
+            left: -100%;
+            width: 70vw;
+            height: 25vw;
+            background: rgba(0, 20, 20, 0.4);
+            border-radius: 50%;
+            filter: blur(40px);
+            opacity: 0.4;
+            z-index: 0;
+            pointer-events: none;
+            animation: leviathan-pass 45s linear infinite;
+            will-change: transform, left;
+        }
+        @keyframes leviathan-pass {
+            0% { left: -100%; transform: scaleY(0.5) rotate(5deg); }
+            100% { left: 150%; transform: scaleY(0.5) rotate(-5deg); }
+        }
+
+        .plankton {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            box-shadow: 0 0 4px white;
+            animation: plankton-twinkle 4s ease-in-out infinite;
+        }
+        @keyframes plankton-twinkle {
+            0%, 100% { opacity: 0; transform: translateY(0); }
+            50% { opacity: 0.8; transform: translateY(-10px); }
+        }
+
+        .bg-bubble {
+            position: absolute;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10;
+            will-change: transform, bottom, opacity;
+        }
+
+        .bubble-ripple {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 1;
+            pointer-events: none;
+            z-index: 10;
+            animation: ripple-pop 0.5s ease-out forwards;
+        }
+
+        @keyframes ripple-pop {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.8; border-width: 2px; }
+            100% { transform: translate(-50%, -50%) scale(2.0); opacity: 0; border-width: 0px; }
+        }
+
+        .fish-silhouette {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.2;
+            z-index: 2;
+            color: #004d40;
+            will-change: transform;
+        }
+        
+        @keyframes fish-swim-left { from { transform: translateX(110vw) scaleX(1); } to { transform: translateX(-20vw) scaleX(1); } }
+        @keyframes fish-swim-right { from { transform: translateX(-20vw) scaleX(-1); } to { transform: translateX(110vw) scaleX(-1); } }
+
+        /* --- Registro --- */
+        #registration-modal .form-container { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        #registration-modal input { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.3); }
+        #registration-modal input:focus { background: rgba(255, 255, 255, 0.3); border-color: rgba(255, 255, 255, 0.7); }
+
+        /* --- Elementos del Juego --- */
+        .sea-life-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+        .sea-life { position: absolute; will-change: transform; pointer-events: none; }
+        
+        .shark-container { width: 220px; height: 100px; }
+        .shark-tail { transform-origin: 230px 75px; animation: shark-swim 1.5s ease-in-out infinite alternate; will-change: transform; }
+        @keyframes shark-swim { 0% { transform: rotate(15deg); } 100% { transform: rotate(-15deg); } }
+
+        .shark-container.foreground { z-index: 50; filter: drop-shadow(8px 12px 6px rgba(0,0,0,0.4)); mix-blend-mode: multiply; }
+        .shark-container.foreground svg { color: #1a2639; opacity: 0.9; }
+        .shark-container.normal { z-index: 1; filter: drop-shadow(3px 3px 3px rgba(0,0,0,0.25)); mix-blend-mode: normal; }
+        .shark-container.normal svg { color: #1e293b; opacity: 0.6; }
+        .shark-container.background { z-index: 0; filter: blur(2px); }
+        .shark-container.background svg { color: #334155; opacity: 0.3; }
+
+        .boat { width: 70px; height: 40px; background-image: url("https://images4.imagebam.com/dc/7e/21/ME163M4Z_o.png"); background-size: contain; background-repeat: no-repeat; z-index: 2; opacity: 0.7; }
+
+        @keyframes swim-curve-ltr { 
+            0% { transform: translateX(-250px) translateY(0) rotate(-2deg) scale(var(--scale, 1)); }
+            30% { transform: translateX(30vw) translateY(40px) rotate(5deg) scale(var(--scale, 1)); }
+            70% { transform: translateX(70vw) translateY(-20px) rotate(-3deg) scale(var(--scale, 1)); }
+            100% { transform: translateX(calc(100vw + 250px)) translateY(10px) rotate(0deg) scale(var(--scale, 1)); } 
+        }
+        @keyframes swim-curve-rtl { 
+            0% { transform: translateX(calc(100vw + 250px)) translateY(0) rotate(2deg) scaleX(-1) scale(var(--scale, 1)); }
+            40% { transform: translateX(60vw) translateY(-50px) rotate(-4deg) scaleX(-1) scale(var(--scale, 1)); }
+            80% { transform: translateX(20vw) translateY(30px) rotate(3deg) scaleX(-1) scale(var(--scale, 1)); }
+            100% { transform: translateX(-250px) translateY(0) rotate(0deg) scaleX(-1) scale(var(--scale, 1)); } 
+        }
+        @keyframes move-boat-ltr { 0% { transform: translateX(-150px); } 100% { transform: translateX(calc(100vw + 150px)); } }
+        @keyframes move-boat-rtl { 0% { transform: translateX(calc(100vw + 150px)) scaleX(-1); } 100% { transform: translateX(-150px) scaleX(-1); } }
+
+        .card-deck { position: relative; cursor: pointer; transition: transform 0.2s ease, filter 0.2s ease; z-index: 10; animation: float-effect 4s ease-in-out infinite; will-change: transform; }
+        @keyframes float-effect { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .card-deck:hover { transform: scale(1.05) translateY(-5px); filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); animation-play-state: paused; }
+        .card-deck img { position: absolute; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; transition: transform 0.3s ease; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2)); }
+        .card-deck img:nth-child(1) { transform: rotate(-3deg); } .card-deck img:nth-child(2) { transform: rotate(2deg); } .card-deck img:nth-child(3) { transform: rotate(-1deg); }
+        
+        #modal-overlay { background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); perspective: 1500px; transition: opacity 0.3s ease; }
+        #card-modal-content { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; transform-style: preserve-3d; will-change: transform, opacity; }
+        
+        .modal-enter { animation: flip-spiral-in 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes flip-spiral-in { from { opacity: 0; transform: scale(0.5) rotateY(180deg) rotateZ(-10deg); } to { opacity: 1; transform: scale(1) rotateY(0deg) rotateZ(0deg); } }
+        
+        .modal-exit { animation: flip-out-zoom 0.4s ease-in forwards; }
+        @keyframes flip-out-zoom { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.8) translateY(50px); } }
+
+        #droplet-container { position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; pointer-events: none; }
+        .card-bubble { 
+            position: absolute; 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            transform-origin: center; 
+            animation: bubble-burst-card 0.8s ease-out forwards; 
+            box-shadow: 0 0 4px inset rgba(255,255,255,0.5);
+        }
+        @keyframes bubble-burst-card { 
+            from { transform: translate(-50%, -50%) scale(0.5); opacity: 1; } 
+            to { transform: translate(var(--tx), var(--ty)) scale(1.5); opacity: 0; } 
+        }
+
+        /* --- Tsunami --- */
+        #tsunami-effect { position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden; }
+        .tsunami-layer { position: absolute; bottom: -150%; left: -10%; width: 120%; height: 150%; opacity: 0.9; transition: transform 0.1s; will-change: transform; }
+        .tsunami-layer.front { z-index: 103; background: linear-gradient(180deg, rgba(235, 250, 255, 0.9) 0%, rgba(160, 230, 255, 0.8) 20%, rgba(0, 150, 200, 0) 100%); border-radius: 45% 45% 0 0; }
+        .tsunami-layer.middle { z-index: 102; background: linear-gradient(180deg, rgba(0, 180, 216, 0.9) 0%, rgba(0, 119, 182, 0.85) 40%, rgba(0, 0, 0, 0) 100%); border-radius: 40% 45% 0 0; left: -15%; width: 130%; }
+        .tsunami-layer.back { z-index: 101; background: linear-gradient(180deg, rgba(2, 62, 138, 0.95) 0%, rgba(3, 4, 94, 0.9) 50%, rgba(0, 0, 0, 0) 100%); border-radius: 50% 50% 0 0; left: -5%; width: 110%; }
+        @keyframes tsunami-surge { 0% { bottom: -120%; } 40%, 60% { bottom: 0%; } 100% { bottom: -120%; opacity: 0; } }
+        #tsunami-effect.active .tsunami-layer { animation: tsunami-surge 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        .tsunami-bubble { position: absolute; bottom: -50px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 50%; animation: tsunami-bubble-rise forwards; box-shadow: 0 0 10px rgba(255, 255, 255, 0.5); will-change: transform, opacity; z-index: 104; }
+        @keyframes tsunami-bubble-rise { 0% { transform: translateY(0) scale(0.8); opacity: 0.9; } 100% { transform: translateY(-120vh) scale(1.2); opacity: 0; } }
+
+        #main-menu { background: linear-gradient(45deg, #baf05d, #a2d451, #c8f56a); background-size: 200% 200%; animation: menu-tide 10s ease infinite; transition: opacity 0.5s ease-out, visibility 0.5s; overflow: hidden; will-change: background-position; }
+        @keyframes menu-tide { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes gentle-pulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.3)); } 50% { transform: scale(1.03); filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.5)); } }
+        .menu-particle { position: absolute; bottom: -50px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); animation: menu-bubble-float linear infinite; }
+        @keyframes menu-bubble-float { to { transform: translateY(-110vh); opacity: 0; } }
+    </style>
+</head>
+<body class="m-0 p-0">
+    <div id="loading-screen">
+        <div id="loading-bg"></div>
+        <div class="loading-bubble-container">
+            <div id="main-bubble" class="main-bubble"></div>
+            <div id="loading-ripple" class="ripple-effect-loading"></div>
+        </div>
+        <div class="loading-text">Cargando océano...</div>
+    </div>
+
+    <div class="ocean-background">
+        <div class="sea green-sea"></div>
+        <div class="blending-zone"></div>
+        <div class="sea red-sea"></div>
+        <div class="god-rays"></div>
+        <div class="sea-life-container" id="sea-life-container"></div>
+    </div>
+    
+    <div id="tsunami-effect"></div>
+
+    <div id="registration-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="form-container w-full max-w-md max-h-[85vh] overflow-y-auto p-6 sm:p-8 rounded-2xl shadow-2xl text-white">
+            <h2 class="text-2xl sm:text-3xl font-bold text-center mb-4 text-shadow">Registro para Jugar</h2>
+            <p class="text-center mb-6 text-shadow-sm">Completa tus datos una sola vez para acceder al juego.</p>
+            <form id="registration-form" novalidate>
+                <div class="space-y-4">
+                    <input type="text" id="nombre" name="Nombre completo" placeholder="Nombre completo *" required class="w-full p-3 rounded-lg outline-none transition-all duration-300">
+                    <input type="email" id="email" name="Correo electronico" placeholder="Correo electrónico *" required class="w-full p-3 rounded-lg outline-none transition-all duration-300">
+                    <input type="text" id="ciudad" name="Ciudad" placeholder="Ciudad *" required class="w-full p-3 rounded-lg outline-none transition-all duration-300">
+                    <input type="tel" id="telefono" name="Telefono" placeholder="Teléfono (Opcional)" class="w-full p-3 rounded-lg outline-none transition-all duration-300">
+                    <input type="text" id="organizacion" name="Organismo" placeholder="Escuela / Empresa (Opcional)" class="w-full p-3 rounded-lg outline-none transition-all duration-300">
+                </div>
+                <button type="submit" id="register-button" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg mt-6 transition-all duration-300 transform hover:scale-105">
+                    Registrar y Jugar
+                </button>
+                <p id="form-status" class="text-center mt-4 text-sm h-5 mb-2"></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-menu" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center p-4">
+        <div id="menu-particles-container" class="absolute inset-0 z-0"></div>
+        <div class="menu-content relative flex flex-col items-center justify-center">
+            <img src="https://images4.imagebam.com/e1/2a/5d/ME163P2M_o.png" alt="Título" class="w-full max-w-[280px] sm:max-w-sm mb-4" style="animation: gentle-pulse 4s ease-in-out infinite;">
+            <button id="play-button" class="bg-white/20 backdrop-blur-md text-gray-800 font-bold py-3 px-8 rounded-full border-2 border-gray-800/50 text-xl transform transition-transform duration-300 hover:scale-110">
+                Jugar
+            </button>
+        </div>
+    </div>
+    
+    <div id="game-container" class="hidden">
+        <button id="back-to-menu-button" class="fixed top-3 left-3 z-[1000] w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/40 hover:bg-white/30 transform hover:scale-110 transition-all">
+             <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
+        </button>
+        <button id="mute-button" class="fixed top-3 right-3 z-[1000] w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/40 hover:bg-white/30 transform hover:scale-110 transition-all">
+            <svg id="sound-on-icon" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" /></svg>
+            <svg id="sound-off-icon" class="w-5 h-5 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6.375a9 9 0 0 1 12.728 0M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" /></svg>
+        </button>
+        <div class="relative z-10 flex flex-col items-center justify-around w-full h-screen p-6">
+            <div id="lanchas-deck" class="w-28 h-40 sm:w-36 sm:h-52 card-deck">
+                <img src="https://images4.imagebam.com/56/a1/1f/ME163JZS_o.png" alt="Dorso"><img src="https://images4.imagebam.com/56/a1/1f/ME163JZS_o.png" alt="Dorso"><img src="https://images4.imagebam.com/56/a1/1f/ME163JZS_o.png" alt="Dorso">
+            </div>
+            <button id="reset-button" class="bg-white/20 backdrop-blur-md text-white font-bold py-2 px-6 rounded-full border-2 border-white/50 transform hover:scale-105 transition-transform">Barajear</button>
+            <div id="tiburones-deck" class="w-28 h-40 sm:w-36 sm:h-52 card-deck">
+                <img src="https://images4.imagebam.com/ef/6d/9c/ME163KA7_o.png" alt="Dorso"><img src="https://images4.imagebam.com/ef/6d/9c/ME163KA7_o.png" alt="Dorso"><img src="https://images4.imagebam.com/ef/6d/9c/ME163KA7_o.png" alt="Dorso">
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-overlay" class="hidden fixed inset-0 w-full h-full z-[1001] items-center justify-center p-4">
+        <div id="card-modal-content" class="relative">
+            <img id="drawn-card-img" src="" class="max-w-[85vw] sm:max-w-xs max-h-[80vh] rounded-2xl shadow-2xl">
+            <div id="droplet-container"></div>
+            <button id="close-modal-btn" class="absolute -top-2 -right-2 w-8 h-8 text-white text-xl font-bold rounded-full flex items-center justify-center bg-black/50 hover:bg-red-600/80 transition-all transform hover:rotate-90">&times;</button>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBw8PX2fXL5cI3AUuRewlYcogjxdcfi5-miN5NEdQP-fFJe6SQwyCrYSu0ApPUew_KGg/exec';
+        
+        const loadingScreen = document.getElementById('loading-screen');
+        const mainBubble = document.getElementById('main-bubble');
+        const loadingRipple = document.getElementById('loading-ripple');
+        const registrationModal = document.getElementById('registration-modal');
+        const registrationForm = document.getElementById('registration-form');
+        const registerButton = document.getElementById('register-button');
+        const formStatus = document.getElementById('form-status');
+        const mainMenu = document.getElementById('main-menu');
+        const gameContainer = document.getElementById('game-container');
+        const playButton = document.getElementById('play-button');
+        const seaLifeContainer = document.getElementById('sea-life-container');
+
+        const lanchasCardUrls = ["https://images4.imagebam.com/89/c5/23/ME163JS4_o.png","https://images4.imagebam.com/e6/59/1e/ME163JS9_o.png","https://images4.imagebam.com/ac/25/9f/ME163JVJ_o.png","https://images4.imagebam.com/a9/9e/ed/ME163JVY_o.png","https://images4.imagebam.com/ee/de/02/ME163JWB_o.png","https://images4.imagebam.com/08/4f/9a/ME163JXB_o.png","https://images4.imagebam.com/6d/60/4a/ME163JXE_o.png","https://images4.imagebam.com/b7/db/89/ME163JXN_o.png","https://images4.imagebam.com/64/36/44/ME164D7C_o.png","https://images4.imagebam.com/c8/06/89/ME164D6Z_o.png","https://images4.imagebam.com/fa/e0/6c/ME164D81_o.png","https://images4.imagebam.com/0b/e7/9d/ME164D8Y_o.png","https://images4.imagebam.com/3b/00/10/ME164D8K_o.png","https://images4.imagebam.com/c5/08/f8/ME164D98_o.png","https://images4.imagebam.com/7d/bb/52/ME164D9H_o.png","https://images4.imagebam.com/56/81/4c/ME164DAI_o.png","https://images4.imagebam.com/15/20/4c/ME164DB8_o.png","https://images4.imagebam.com/91/52/b1/ME164DBP_o.png","https://images4.imagebam.com/87/97/1c/ME164DCI_o.png","https://images4.imagebam.com/2e/9f/e4/ME164DDG_o.png","https://images4.imagebam.com/d7/e5/d1/ME164DDS_o.png","https://images4.imagebam.com/fe/78/94/ME164DF3_o.png","https://images4.imagebam.com/bf/90/02/ME164DH9_o.png","https://images4.imagebam.com/d7/24/2a/ME164DI5_o.png"];
+        const tiburonesCardUrls = ["https://images4.imagebam.com/f5/38/81/ME163K2H_o.png","https://images4.imagebam.com/99/42/d8/ME163K3C_o.png","https://images4.imagebam.com/c4/60/61/ME163K4A_o.png","https://images4.imagebam.com/ca/68/68/ME163K57_o.png","https://images4.imagebam.com/f0/1b/83/ME163K58_o.png","https://images4.imagebam.com/42/3e/3b/ME163K5T_o.png","https://images4.imagebam.com/b1/37/74/ME163K65_o.png","https://images4.imagebam.com/eb/0c/cb/ME163K7A_o.png","https://images4.imagebam.com/50/b5/f7/ME163K88_o.png","https://images4.imagebam.com/d9/1c/df/ME163K8Y_o.png","https://images4.imagebam.com/ac/60/04/ME163K9X_o.png","https://images4.imagebam.com/ef/13/03/ME163KA1_o.png","https://images4.imagebam.com/53/81/72/ME164F0G_o.png","https://images4.imagebam.com/b6/00/aa/ME164F0X_o.png","https://images4.imagebam.com/dc/07/b7/ME164FU9_o.png","https://images4.imagebam.com/9e/85/8d/ME164FW5_o.png","https://images4.imagebam.com/55/34/86/ME164FY3_o.png","https://images4.imagebam.com/1a/42/60/ME164FZN_o.png","https://images4.imagebam.com/4b/5b/6e/ME164G2P_o.png","https://images4.imagebam.com/41/4d/10/ME164G3O_o.png","https://images4.imagebam.com/ce/54/af/ME164G4A_o.png","https://images4.imagebam.com/23/e3/0c/ME164G6R_o.png","https://images4.imagebam.com/4a/fb/13/ME164GA3_o.png","https://images4.imagebam.com/fd/91/e6/ME164GAP_o.png"];
+
+        let currentLanchasDeck = [], currentTiburonesDeck = [], audioCtx, masterGain, isMuted = false, isMusicPlaying = false, musicNodes = {};
+
+        const lanchasDeckEl = document.getElementById('lanchas-deck'), tiburonesDeckEl = document.getElementById('tiburones-deck'), resetButton = document.getElementById('reset-button'), modalOverlay = document.getElementById('modal-overlay'), drawnCardImg = document.getElementById('drawn-card-img'), dropletContainer = document.getElementById('droplet-container'), tsunamiEffect = document.getElementById('tsunami-effect'), muteButton = document.getElementById('mute-button'), soundOnIcon = document.getElementById('sound-on-icon'), soundOffIcon = document.getElementById('sound-off-icon'), backToMenuButton = document.getElementById('back-to-menu-button'), menuParticlesContainer = document.getElementById('menu-particles-container'), closeModalBtn = document.getElementById('close-modal-btn');
+        const cardModalContent = document.getElementById('card-modal-content');
+
+        setTimeout(() => {
+            mainBubble.classList.add('bubble-explode');
+            loadingRipple.classList.add('ripple-active');
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => { loadingScreen.classList.add('hidden'); initializeApp(); }, 800);
+            }, 600);
+        }, 7000);
+
+        function initializeApp() {
+            if (localStorage.getItem('isRegistered') === 'true') {
+                mainMenu.classList.remove('hidden');
+            } else {
+                registrationModal.classList.remove('hidden');
+            }
+            createMenuParticles();
+            createSeaLife();
+            startEffects();
+        }
+
+        registrationForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!registrationForm.checkValidity()) { formStatus.textContent = 'Completa los campos obligatorios.'; return; }
+            registerButton.disabled = true; registerButton.textContent = 'Registrando...';
+            fetch(SCRIPT_URL, { method: 'POST', body: new FormData(registrationForm)})
+            .then(res => res.json()).then(data => {
+                if (data.result === 'success' || data.result === 'duplicate') {
+                    localStorage.setItem('isRegistered', 'true');
+                    registrationModal.classList.add('hidden');
+                    mainMenu.classList.remove('hidden');
+                } else { throw new Error(); }
+            }).catch(() => {
+                formStatus.textContent = 'Error al registrar.';
+                registerButton.disabled = false; registerButton.textContent = 'Registrar y Jugar';
+            });
+        });
+
+        function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+        function initializeDecks(){currentLanchasDeck=shuffle([...lanchasCardUrls]);currentTiburonesDeck=shuffle([...tiburonesCardUrls])}
+        
+        function drawCard(type){
+            initAudio();
+            let deck = type === 'lanchas' ? currentLanchasDeck : currentTiburonesDeck;
+            if (deck.length === 0) deck.push(...shuffle([...(type === 'lanchas' ? lanchasCardUrls : tiburonesCardUrls)]));
+            const url = deck.pop();
+            type === 'lanchas' ? playLanchaSound() : playTiburonSound();
+            showCardModal(url, type);
+        }
+
+        function showCardModal(url, type){
+            drawnCardImg.src = url;
+            modalOverlay.classList.remove('hidden');
+            modalOverlay.classList.add('flex');
+            cardModalContent.classList.remove('modal-exit');
+            cardModalContent.classList.add('modal-enter');
+            createDroplets(type);
+        }
+
+        function hideCardModal(){
+            cardModalContent.classList.add('modal-exit');
+            setTimeout(() => {
+                modalOverlay.classList.add('hidden');
+                modalOverlay.classList.remove('flex');
+                dropletContainer.innerHTML = '';
+            }, 380);
+        }
+
+        function createDroplets(type){
+            dropletContainer.innerHTML = '';
+            const color = type === 'lanchas' ? '#35c479' : '#ff3c48';
+            for(let i=0; i<100; i++){
+                const d = document.createElement('div');
+                d.className = 'card-bubble';
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 200 + 100;
+                d.style.setProperty('--tx', `${Math.cos(angle) * velocity}px`);
+                d.style.setProperty('--ty', `${Math.sin(angle) * velocity}px`);
+                d.style.backgroundColor = color;
+                d.style.width = d.style.height = `${Math.random() * 10 + 5}px`;
+                dropletContainer.appendChild(d);
+            }
+        }
+
+        function initAudio(){
+            if(audioCtx) return;
+            audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = isMuted ? 0 : 1;
+            masterGain.connect(audioCtx.destination);
+            playBackgroundMusic();
+        }
+
+        function playLanchaSound(){
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.frequency.setValueAtTime(523, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(1046, audioCtx.currentTime+0.2);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.3);
+            o.connect(g).connect(masterGain); o.start(); o.stop(audioCtx.currentTime+0.3);
+        }
+
+        function playTiburonSound(){
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(220, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime+0.4);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.5);
+            o.connect(g).connect(masterGain); o.start(); o.stop(audioCtx.currentTime+0.5);
+        }
+
+        function playBackgroundMusic(){
+            const noise = audioCtx.createBufferSource();
+            const b = audioCtx.createBuffer(1, audioCtx.sampleRate*2, audioCtx.sampleRate);
+            const d = b.getChannelData(0);
+            for(let i=0; i<b.length; i++) d[i] = Math.random()*2-1;
+            noise.buffer = b; noise.loop = true;
+            const f = audioCtx.createBiquadFilter(); f.frequency.value = 400;
+            const bgG = audioCtx.createGain(); bgG.gain.value = 0.15;
+            noise.connect(f).connect(bgG).connect(masterGain); noise.start();
+            musicNodes.noise = noise;
+        }
+
+        function startEffects(){
+            setInterval(() => { if(!document.hidden) createBubble(); }, 400);
+            spawnFish(); spawnCurrents(); spawnPlankton();
+        }
+
+        function createBubble(){
+            const b = document.createElement('div');
+            b.className = 'bg-bubble';
+            const s = Math.random()*8+4;
+            b.style.width = b.style.height = `${s}px`;
+            b.style.left = `${Math.random()*100}%`;
+            b.style.bottom = '-20px';
+            seaLifeContainer.appendChild(b);
+            const dur = Math.random()*5+3;
+            b.style.transition = `bottom ${dur}s linear, opacity ${dur}s ease-in`;
+            setTimeout(() => b.style.bottom = '100%', 50);
+            setTimeout(() => b.remove(), dur*1000);
+        }
+
+        function spawnFish(){
+            for(let i=0; i<6; i++) createSingleFish();
+            setInterval(() => createSingleFish(), 3000);
+        }
+
+        function createSingleFish(){
+            const f = document.createElement('div');
+            f.className = 'fish-silhouette';
+            const dir = Math.random() > 0.5 ? 'left' : 'right';
+            f.innerHTML = `<svg viewBox="0 0 50 30" width="20" fill="currentColor"><path d="M45,15 Q40,5 30,5 L15,10 L5,0 L5,30 L15,20 L30,25 Q40,25 45,15 Z" /></svg>`;
+            f.style.top = `${Math.random()*90}%`;
+            f.style.animation = `fish-swim-${dir} ${Math.random()*15+15}s linear forwards`;
+            f.addEventListener('animationend', () => f.remove());
+            seaLifeContainer.appendChild(f);
+        }
+
+        function createSeaLife(){
+            for(let i=0; i<15; i++) createShark(i < 5 ? 'foreground' : (i < 10 ? 'normal' : 'background'));
+        }
+
+        function createShark(type){
+            const el = document.createElement('div');
+            el.className = `sea-life shark-container ${type}`;
+            const s = Math.random()*0.3 + 0.2;
+            el.style.setProperty('--scale', s);
+            el.style.top = `${Math.random()*90}%`;
+            el.style.animation = `swim-curve-${Math.random()>0.5?'ltr':'rtl'} ${Math.random()*10+20}s ease-in-out infinite`;
+            el.innerHTML = `<svg viewBox="0 0 300 150" fill="currentColor"><g class="shark-tail"><path d="M 230 75 L 210 75 Q 220 50 280 10 Q 260 50 250 75 Q 260 95 270 120 Q 240 100 210 75 Z" /></g><path d="M 30 75 Q 100 50 130 50 L 150 15 L 170 55 Q 230 55 230 75 Q 230 95 190 85 L 150 90 L 130 130 L 120 90 Q 100 85 30 75 Z" /></svg>`;
+            seaLifeContainer.appendChild(el);
+        }
+
+        function spawnCurrents(){ setInterval(() => {
+            const p = document.createElement('div'); p.className = 'current-particle';
+            p.style.top = `${Math.random()*100}%`; p.style.left = '-150px';
+            p.style.animation = `current-flow ${Math.random()*2+3}s linear forwards`;
+            seaLifeContainer.appendChild(p); p.addEventListener('animationend', () => p.remove());
+        }, 300); }
+
+        function spawnPlankton(){ setInterval(() => {
+            const p = document.createElement('div'); p.className = 'plankton';
+            p.style.left = `${Math.random()*100}%`; p.style.top = `${Math.random()*100}%`;
+            seaLifeContainer.appendChild(p); setTimeout(() => p.remove(), 4000);
+        }, 200); }
+
+        function createMenuParticles(){for(let i=0;i<40;i++){
+            const p=document.createElement('div');p.className='menu-particle';
+            p.style.width = p.style.height = `${Math.random()*30+10}px`;
+            p.style.left=`${Math.random()*100}%`; p.style.animationDuration=`${Math.random()*8+8}s`;
+            menuParticlesContainer.appendChild(p);
+        }}
+
+        playButton.addEventListener('click', () => { mainMenu.classList.add('hidden'); gameContainer.classList.remove('hidden'); initAudio(); });
+        backToMenuButton.addEventListener('click', () => { location.reload(); });
+        muteButton.addEventListener('click', () => { isMuted = !isMuted; masterGain.gain.setTargetAtTime(isMuted?0:1, audioCtx.currentTime, 0.1); soundOnIcon.classList.toggle('hidden', isMuted); soundOffIcon.classList.toggle('hidden', !isMuted); });
+        resetButton.addEventListener('click', () => { initializeDecks(); tsunamiEffect.classList.add('active'); setTimeout(() => tsunamiEffect.classList.remove('active'), 3000); });
+        lanchasDeckEl.addEventListener('click', () => drawCard('lanchas'));
+        tiburonesDeckEl.addEventListener('click', () => drawCard('tiburones'));
+        closeModalBtn.addEventListener('click', hideCardModal);
+        modalOverlay.addEventListener('click', (e) => { if(e.target === modalOverlay) hideCardModal(); });
+
+        initializeDecks();
+    });
+    </script>
+</body>
+</html>
